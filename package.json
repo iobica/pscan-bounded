@@ -1,0 +1,15 @@
+{
+  "name": "pscan-bounded",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "author": "Linnea Wikstrom",
+  "license": "MIT",
+  "bin": {
+    "pscan": "./src/cli.ts"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types src/cli.ts",
+    "test": "node --experimental-strip-types --test tests/"
+  }
+}
