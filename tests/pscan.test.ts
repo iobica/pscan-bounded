@@ -37,6 +37,11 @@ test("parsePortSpec rejects bad ranges", () => {
   assert.throws(() => parsePortSpec("70000"), PortSpecError);
 });
 
+test("parsePortSpec rejects ranges above the ceiling", () => {
+  assert.throws(() => parsePortSpec("1-5000"), PortSpecError);
+  assert.deepEqual(parsePortSpec("1-4096"), { start: 1, end: 4096 });
+});
+
 test("parseConcurrency enforces the cap", () => {
   assert.equal(parseConcurrency("32"), 32);
   assert.throws(() => parseConcurrency("0"), PortSpecError);
@@ -50,6 +55,12 @@ test("parseArgs reads flags and exactly one host", () => {
   assert.equal(options.concurrency, 8);
   assert.equal(options.timeoutMs, 400);
   assert.throws(() => parseArgs(["--ports", "80"]), PortSpecError);
+});
+
+test("parseArgs bounds the timeout window", () => {
+  assert.equal(parseArgs(["h", "--ports", "80", "--timeout", "250"]).timeoutMs, 250);
+  assert.throws(() => parseArgs(["h", "--ports", "80", "--timeout", "10"]), PortSpecError);
+  assert.throws(() => parseArgs(["h", "--ports", "80", "--timeout", "60000"]), PortSpecError);
 });
 
 test("formatEvent emits one jsonl line", () => {
