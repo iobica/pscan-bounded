@@ -4,13 +4,14 @@ import { expandRange, parseConcurrency, parsePortSpec, PortSpecError } from "./p
 import { scanPorts } from "./scan.ts";
 import type { ScanEvent } from "./scan.ts";
 
-const USAGE = "usage: pscan <host> --ports 8000-8100 [--concurrency 32] [--timeout 400]";
+const USAGE = "usage: pscan <host> --ports 8000-8100 [--concurrency 32] [--timeout 400] [--quiet]";
 
 export type CliOptions = {
   host: string;
   ports: string;
   concurrency: number;
   timeoutMs: number;
+  quiet: boolean;
 };
 
 function parseTimeout(raw: string): number {
@@ -29,6 +30,7 @@ export function parseArgs(argv: string[]): CliOptions {
   let ports = "";
   let concurrency = 32;
   let timeoutMs = 400;
+  let quiet = false;
 
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
@@ -41,6 +43,8 @@ export function parseArgs(argv: string[]): CliOptions {
     } else if (token === "--timeout") {
       timeoutMs = parseTimeout(argv[index + 1] ?? "");
       index += 1;
+    } else if (token === "--quiet") {
+      quiet = true;
     } else if (token.startsWith("--")) {
       throw new PortSpecError(`unknown flag: ${token}`);
     } else {
@@ -54,7 +58,7 @@ export function parseArgs(argv: string[]): CliOptions {
   if (ports.length === 0) {
     throw new PortSpecError("--ports is required");
   }
-  return { host: positional[0], ports, concurrency, timeoutMs };
+  return { host: positional[0], ports, concurrency, timeoutMs, quiet };
 }
 
 export function formatEvent(event: ScanEvent): string {
@@ -75,7 +79,9 @@ export async function main(argv: string[]): Promise<number> {
     throw error;
   }
 
-  process.stderr.write(`scanning ${targets.length} ports on ${options.host}\n`);
+  if (!options.quiet) {
+    process.stderr.write(`scanning ${targets.length} ports on ${options.host}\n`);
+  }
   await scanPorts(options.host, targets, options.concurrency, options.timeoutMs, (event) => {
     process.stdout.write(`${formatEvent(event)}\n`);
   });
